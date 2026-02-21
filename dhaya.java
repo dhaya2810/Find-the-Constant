@@ -8,55 +8,43 @@ public class dhaya {
 
     public static void main(String[] args) throws Exception {
 
-        // Read JSON file
-        String json = new String(Files.readAllBytes(Paths.get("input.json")));
+        String json = new String(Files.readAllBytes(Paths.get("input1.json")));
 
-        // ---------- STEP 1: extract k ----------
-        Pattern kPattern = Pattern.compile("\"k\"\\s*:\\s*(\\d+)");
-        Matcher kMatcher = kPattern.matcher(json);
+        // Extract k
+        Matcher km = Pattern.compile("\"k\"\\s*:\\s*(\\d+)").matcher(json);
+        km.find();
+        int k = Integer.parseInt(km.group(1));
 
-        if (!kMatcher.find()) {
-            throw new RuntimeException("k not found in JSON");
-        }
-        int k = Integer.parseInt(kMatcher.group(1));
-
-        // ---------- STEP 2: extract roots ----------
-        Pattern rootPattern = Pattern.compile(
+        // Extract points
+        Pattern p = Pattern.compile(
             "\"(\\d+)\"\\s*:\\s*\\{\\s*\"base\"\\s*:\\s*\"(\\d+)\"\\s*,\\s*\"value\"\\s*:\\s*\"([^\"]+)\"\\s*\\}"
         );
 
-        Matcher rootMatcher = rootPattern.matcher(json);
+        Matcher m = p.matcher(json);
 
-        List<Integer> xList = new ArrayList<>();
-        List<BigInteger> yList = new ArrayList<>();
+        List<Integer> x = new ArrayList<>();
+        List<BigInteger> y = new ArrayList<>();
 
-        while (rootMatcher.find()) {
-            int x = Integer.parseInt(rootMatcher.group(1));
-            int base = Integer.parseInt(rootMatcher.group(2));
-            String value = rootMatcher.group(3);
-
-            xList.add(x);
-            yList.add(new BigInteger(value, base));
+        while (m.find()) {
+            x.add(Integer.parseInt(m.group(1)));
+            y.add(new BigInteger(m.group(3), Integer.parseInt(m.group(2))));
         }
 
-        // ---------- STEP 3: sort by x ----------
-        List<Integer> order = new ArrayList<>();
-        for (int i = 0; i < xList.size(); i++) order.add(i);
+        // Sort by x
+        List<Integer> idx = new ArrayList<>();
+        for (int i = 0; i < x.size(); i++) idx.add(i);
+        idx.sort(Comparator.comparingInt(x::get));
 
-        order.sort(Comparator.comparingInt(xList::get));
-
-        // ---------- STEP 4: Lagrange interpolation at x = 0 ----------
         BigInteger c = BigInteger.ZERO;
 
+        // Lagrange at x = 0
         for (int i = 0; i < k; i++) {
-            int xi = xList.get(order.get(i));
-            BigInteger yi = yList.get(order.get(i));
-
-            BigInteger term = yi;
+            BigInteger term = y.get(idx.get(i));
+            int xi = x.get(idx.get(i));
 
             for (int j = 0; j < k; j++) {
                 if (i != j) {
-                    int xj = xList.get(order.get(j));
+                    int xj = x.get(idx.get(j));
                     term = term.multiply(BigInteger.valueOf(-xj))
                                .divide(BigInteger.valueOf(xi - xj));
                 }
